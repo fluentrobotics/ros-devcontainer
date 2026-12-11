@@ -36,10 +36,6 @@ if ! [[ -n "${IMAGE_TAG}" && " ${VALID_TAGS[*]} " =~ [[:space:]]${IMAGE_TAG}[[:s
 fi
 
 IMAGE_NAME="$(id --user --name)/ros:${IMAGE_TAG}"
-# NOTE: This is also used as the container hostname, so we expect a normal
-# lowercase alpha username here. We'll skip sanitization for script readability,
-# but if you're an insane person who puts underscores in your username, it might
-# break the container.
 CONTAINER_NAME="$(id --user --name)-ros-${IMAGE_TAG}"
 
 
