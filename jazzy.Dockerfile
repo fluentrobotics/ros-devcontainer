@@ -63,9 +63,7 @@ RUN apt-get update && apt-get install --yes \
 
 # Devcontainer
 RUN apt-get update && apt-get install --yes sudo \
-    && useradd --create-home --shell /bin/bash vscode \
-    && printf '%s\n' "vscode ALL=(root) NOPASSWD: /usr/bin/apt, /usr/bin/apt-get, /usr/bin/dpkg" > /etc/sudoers.d/vscode \
-    && chmod 0440 /etc/sudoers.d/vscode
+    && useradd --create-home --shell /bin/bash vscode
 
-# Codex sandboxing
-RUN apt-get update && apt-get install --yes bubblewrap
+# Coding agent sandboxing
+RUN apt-get update && apt-get install --yes bubblewrap socat

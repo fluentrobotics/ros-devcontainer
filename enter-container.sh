@@ -4,6 +4,16 @@ set -o errexit
 set -o nounset
 set -o pipefail
 
+if [[ -n "${NO_COLOR:-}" ]]; then
+    YELLOW=""
+    MAGENTA=""
+    RESET=""
+else
+    YELLOW=$'\033[33m'
+    MAGENTA=$'\033[35m'
+    RESET=$'\033[0m'
+fi
+
 
 VALID_TAGS="$(basename --suffix=.Dockerfile ./*.Dockerfile | tr '\n' ' ')"
 function usage_error() {
@@ -87,15 +97,48 @@ args=(
     --volume="/etc/shadow:/etc/shadow:ro"
     --volume="$HOME:$HOME"
     --workdir="$HOME"
+
+    # For coding agent sandboxes (doc/coding-agents.md)
+    --security-opt seccomp=unconfined
+    --security-opt apparmor=unconfined
+    --security-opt systempaths=unconfined
 )
 
 # Enable NVIDIA GPUs in the container (doc/nvidia.md)
-if docker info --format '{{json .Runtimes}}' | grep -q '"nvidia"'; then
-    args+=(
-        --runtime nvidia
-        --gpus all
-        --env NVIDIA_DRIVER_CAPABILITIES="all"
-    )
+CDI_DEVICE="nvidia.com/gpu-userns=all"
+CDI_SPEC_PATH="/etc/cdi/nvidia-gpu-userns.yaml"
+if DOCKER_RUNTIMES="$(docker info --format '{{json .Runtimes}}' 2>/dev/null)" && grep -q '"nvidia"' <<< "$DOCKER_RUNTIMES" || [[ -f "$CDI_SPEC_PATH" ]]; then
+    USE_CDI=false
+    if command -v nvidia-ctk &> /dev/null && CDI_LIST="$(nvidia-ctk cdi list 2>/dev/null)" && grep -qxF "$CDI_DEVICE" <<< "$CDI_LIST"; then
+        # Lightweight staleness check against the currently loaded host NVIDIA driver.
+        if [[ -r /sys/module/nvidia/version && -r "$CDI_SPEC_PATH" ]] && ! grep -qF "$(< /sys/module/nvidia/version)" "$CDI_SPEC_PATH"; then
+            printf '%sWarning: %s may be out of date for host NVIDIA driver %s; falling back to --gpus=all (coding agent sandboxes may be unreliable).%s\n' \
+                "$YELLOW" "$CDI_SPEC_PATH" "$(< /sys/module/nvidia/version)" "$RESET" >&2
+            printf 'Re-run to update:\n\n\t%ssudo ./generate-nvidia-cdi.sh%s\n\n' \
+                "$MAGENTA" "$RESET" >&2
+        else
+            USE_CDI=true
+        fi
+    else
+        printf '%sWarning: CDI device %s not found; falling back to --gpus=all (coding agent sandboxes may be unreliable).%s\n' \
+            "$YELLOW" "$CDI_DEVICE" "$RESET" >&2
+        printf 'To enable coding agent sandboxes with NVIDIA GPUs, run:\n\n\t%ssudo ./generate-nvidia-cdi.sh%s\n\n' \
+            "$MAGENTA" "$RESET" >&2
+    fi
+
+    if [[ "$USE_CDI" == true ]]; then
+        args+=(
+            # Force runc so a default "nvidia" runtime doesn't re-inject /proc/driver/nvidia
+            --runtime=runc
+            --device="$CDI_DEVICE"
+            --cap-drop=MKNOD
+        )
+    else
+        args+=(
+            --gpus=all
+            --env NVIDIA_DRIVER_CAPABILITIES="all"
+        )
+    fi
 fi
 
 # The image must come after other run args.

@@ -23,14 +23,18 @@
         "--volume=/tmp/.X11-unix:/tmp/.X11-unix:ro",
         "--volume=/dev/dri:/dev/dri:ro",
         "--volume=${localEnv:HOME}:${localEnv:HOME}",
-        // Codex sandboxing
-        // If codex still fails to read files and use apply_patch, check
-        // sysctl kernel.unprivileged_userns_clone  # (should be 1)
-        // sysctl kernel.apparmor_restrict_unprivileged_userns  # (should be 0)
+        // Coding agent sandboxes (e.g., Antigravity, Claude, Codex)
+        // If sandboxing fails inside the container, check host sysctls:
+        //   sysctl kernel.unprivileged_userns_clone              # should be 1 (if present)
+        //   sysctl kernel.apparmor_restrict_unprivileged_userns  # should be 0 (if present)
         "--security-opt=apparmor=unconfined",
         "--security-opt=seccomp=unconfined",
-        // "--runtime=nvidia",
-        // "--gpus=all",
+        "--security-opt=systempaths=unconfined",
+        // NVIDIA GPU support (see doc/nvidia.md)
+        // Force runc so a default "nvidia" runtime doesn't re-inject /proc/driver/nvidia
+        // "--runtime=runc",
+        // "--device=nvidia.com/gpu-userns=all",
+        // "--cap-drop=MKNOD",
     ],
     // Since we're mounting the whole user directory, we can work directly in
     // the local user workspace path.

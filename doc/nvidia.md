@@ -57,10 +57,45 @@ identical to the result of running `nvidia-smi` on the host.
 [nvidia-toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
 [sample-workload]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/sample-workload.html
 
+## CDI Setup for Coding Agent Sandboxes
+
+By default, NVIDIA's container injection adds a mount under `/proc/driver/nvidia`
+(via `libnvidia-container` with `--gpus=all`, or the
+`disable-device-node-modification` hook in CDI). Because locked child mounts
+under `/proc` cause the Linux kernel to reject mounting a new `/proc` inside an
+unprivileged user namespace, the default setup breaks nested command sandboxes
+(see [Coding Agents](coding-agents.md)).
+
+To enable both NVIDIA GPUs and coding agent sandboxes, generate the custom CDI
+spec with:
+
+```shell
+sudo ./generate-nvidia-cdi.sh
+```
+
+This creates a CDI spec with the `disable-device-node-modification` hook
+disabled (leaving the default `nvidia.com/gpu` spec untouched for other
+containers). That hook normally sets `ModifyDeviceFiles: 0` so NVIDIA user-space
+tools do not create or `chmod` `/dev/nvidia*` nodes; dropping `CAP_MKNOD`
+substitutes for it, while Docker's device cgroup limits access to the injected
+device nodes.
+
+> [!NOTE]
+> After upgrading the host NVIDIA driver or container toolkit, re-run
+> `sudo ./generate-nvidia-cdi.sh` so the CDI spec stays in sync with the
+> installed driver libraries.
+
 ## Configuring the Container
 
-[enter-container.sh](../enter-container.sh) will automatically use the nvidia
-runtime after installation.
+[enter-container.sh](../enter-container.sh) automatically detects NVIDIA GPU
+support:
+
+- Uses the custom CDI spec if it exists and matches the host driver.
+- Otherwise, prints a warning and falls back to `--gpus=all` (GPUs will work,
+  but coding agent sandboxes may be unavailable).
+
+For VS Code Dev Containers, uncomment the NVIDIA GPU flags in
+[devcontainer.json](../devcontainer.json).
 
 If the container is currently running, it will need to be stopped for this
 change to take effect.

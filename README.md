@@ -22,6 +22,7 @@ If not done already,
 - Install [Docker Engine][docker-engine-ubuntu]
 - Follow [Post-Installation steps][docker-postinstall]
 - Set up [NVIDIA drivers and container toolkit](/doc/nvidia.md) if applicable
+- Review [coding agent sandbox setup](/doc/coding-agents.md) if using coding agents inside the container
 
 Using `jazzy` as an example,
 
