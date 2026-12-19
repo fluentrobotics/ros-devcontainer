@@ -40,6 +40,9 @@ CONTAINER_NAME="$(id --user --name)-ros-${IMAGE_TAG}"
 
 
 docker build \
+    --build-arg USERNAME="$(id --user --name)" \
+    --build-arg USER_UID="$(id --user)" \
+    --build-arg USER_GID="$(id --group)" \
     --tag "$IMAGE_NAME" \
     --file "${IMAGE_TAG}.Dockerfile" \
     .

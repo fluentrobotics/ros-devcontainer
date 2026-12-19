@@ -61,9 +61,18 @@ RUN apt-get update && apt-get install --yes \
     ros-jazzy-moveit \
     ros-jazzy-rosbridge-suite
 
-# Devcontainer
-RUN apt-get update && apt-get install --yes sudo \
-    && useradd --create-home --shell /bin/bash vscode
+# Allow sudo inside the container
+RUN apt-get update && apt-get install --yes sudo
 
 # Coding agent sandboxing
 RUN apt-get update && apt-get install --yes bubblewrap socat
+
+# Devcontainer: create a user matching the host user so `docker exec -u <user>`
+# resolves from the image's /etc/passwd. Kept at the end so earlier layers
+# remain cached across users on multi-user machines.
+ARG USERNAME=ubuntu
+ARG USER_UID=1000
+ARG USER_GID=1000
+RUN (! id ubuntu > /dev/null 2>&1 || userdel --remove ubuntu) \
+    && (getent group "$USER_GID" > /dev/null || groupadd --gid "$USER_GID" "$USERNAME") \
+    && useradd --no-log-init --uid "$USER_UID" --gid "$USER_GID" --groups sudo --create-home --shell /bin/bash "$USERNAME"

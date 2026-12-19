@@ -4,8 +4,8 @@
     // The following image needs to be built from the
     // https://github.com/fluentrobotics/ros-devcontainer repository.
     "image": "${localEnv:USER}/ros:jazzy",
-    "remoteUser": "vscode",
-    "updateRemoteUserUID": true,
+    "remoteUser": "${localEnv:USER}",
+    "updateRemoteUserUID": false,
     // The following runtime arguments are adapted from the `enter-container.sh`
     // script in the ros-devcontainer repository.
     "containerEnv": {
@@ -22,6 +22,9 @@
         "--ipc=host",
         "--volume=/tmp/.X11-unix:/tmp/.X11-unix:ro",
         "--volume=/dev/dri:/dev/dri:ro",
+        "--volume=/etc/group:/etc/group:ro",
+        "--volume=/etc/passwd:/etc/passwd:ro",
+        "--volume=/etc/shadow:/etc/shadow:ro",
         "--volume=${localEnv:HOME}:${localEnv:HOME}",
         // Coding agent sandboxes (e.g., Antigravity, Claude, Codex)
         // If sandboxing fails inside the container, check host sysctls:
